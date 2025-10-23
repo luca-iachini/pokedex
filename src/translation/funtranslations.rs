@@ -31,7 +31,7 @@ impl Translation for FunTranslations {
 
         let res = self
             .client
-            .get(
+            .post(
                 self.base_url
                     .join("/translate/")
                     .expect("valid url")
@@ -65,6 +65,7 @@ struct FunTranslationContents {
 #[cfg(test)]
 mod tests {
     use assert2::check;
+    use mockito::Matcher;
 
     use crate::translation::{FunTranslations, Translation as _, TranslationKind};
 
@@ -72,7 +73,11 @@ mod tests {
     async fn yoda_translation() {
         let mut funtranslations_mock = mockito::Server::new_async().await;
         funtranslations_mock
-            .mock("GET", "/translate/yoda.json")
+            .mock("POST", "/translate/yoda.json")
+            .match_body(Matcher::UrlEncoded(
+                "text".into(),
+                "Master Obiwan has lost a planet.".into(),
+            ))
             .with_status(200)
             .with_header("content-type", "application/json")
             .with_body(
@@ -105,7 +110,11 @@ mod tests {
     async fn shakespeare_translation() {
         let mut funtranslations_mock = mockito::Server::new_async().await;
         funtranslations_mock
-            .mock("GET", "/translate/shakespeare.json")
+            .mock("POST", "/translate/shakespeare.json")
+            .match_body(Matcher::UrlEncoded(
+                "text".into(),
+                "You gave Mr. Tim a hearty meal, but unfortunately what he ate made him die.".into()
+            ))
             .with_status(200)
             .with_header("content-type", "application/json")
             .with_body(
@@ -128,7 +137,7 @@ mod tests {
 
         let result = funtranslations
             .translate(
-                "Master Obiwan has lost a planet.",
+                "You gave Mr. Tim a hearty meal, but unfortunately what he ate made him die.",
                 TranslationKind::Shakespeare,
             )
             .await

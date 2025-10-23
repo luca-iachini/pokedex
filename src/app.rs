@@ -47,12 +47,16 @@ impl App {
                 _ if pokemon.is_legendary => TranslationKind::Yoda,
                 _ => TranslationKind::Shakespeare,
             };
-            let Ok(translated_desc) = self.translation.translate(description, kind).await else {
-                tracing::warn!("Translation failed for pokemon {}", pokemon.name);
-                return Ok(Some(pokemon.clone()));
+            tracing::debug!(?kind, "Translating pokemon");
+            let description = match self.translation.translate(description, kind).await {
+                Ok(translation) => translation,
+                Err(e) => {
+                    tracing::warn!(%e, "Translation failed, using original description");
+                    description.clone()
+                }
             };
             return Ok(Some(Pokemon {
-                description: Some(translated_desc),
+                description: Some(description),
                 ..pokemon
             }));
         }

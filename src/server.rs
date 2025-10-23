@@ -1,6 +1,7 @@
 use std::{pin::Pin, sync::Arc};
 
 use axum::{Router, routing::get};
+use tower_http::trace::TraceLayer;
 
 use crate::{
     configuration::Config,
@@ -20,6 +21,7 @@ impl Server {
         };
         let app = Router::new()
             .route("/pokemon/{name}", get(routes::get_pokemon))
+            .layer(TraceLayer::new_for_http())
             .with_state(state);
         let listener =
             tokio::net::TcpListener::bind(format!("{}:{}", config.server_host, config.server_port))

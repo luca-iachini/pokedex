@@ -50,7 +50,7 @@ pub struct Pokemon {
 }
 
 #[derive(thiserror::Error, Debug)]
-#[error("Failed to get pokemon by name: {0}")]
+#[error("Failed to get pokemon by name: {0:#}")]
 pub struct GetPokemonByNameError(#[from] anyhow::Error);
 
 #[async_trait::async_trait]

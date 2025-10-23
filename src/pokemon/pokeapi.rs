@@ -20,6 +20,7 @@ impl PokeApi {
 
 #[async_trait::async_trait]
 impl Pokemons for PokeApi {
+    #[tracing::instrument(skip(self), fields(pokemon_name = %name))]
     async fn by_name(&self, name: PokemonName) -> Result<Option<Pokemon>, GetPokemonByNameError> {
         let res = self
             .client

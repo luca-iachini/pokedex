@@ -42,7 +42,6 @@ pub async fn get_pokemon(
     Path(name): Path<String>,
     State(app): State<AppState>,
 ) -> Result<Json<Pokemon>, GetPokemonError> {
-    tracing::info!("getting pokemon: {}", name);
     app.pokemons
         .by_name(name.parse()?)
         .await?

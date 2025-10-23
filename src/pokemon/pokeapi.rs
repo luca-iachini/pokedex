@@ -29,7 +29,7 @@ impl Pokemons for PokeApi {
                     .join("/api/v2/pokemon-species/")
                     .expect("a valid url")
                     .join(&name.to_api_path())
-                    .unwrap(),
+                    .context("failed to build PokeApi url")?,
             )
             .send()
             .await
@@ -44,7 +44,7 @@ impl Pokemons for PokeApi {
             .context("PokeApi error")?
             .json()
             .await
-            .context("failed to parse Pokemon Species json")?;
+            .context("failed to parse Pokemon Species")?;
         Ok(Some(Pokemon {
             name: pokemon.name,
             description: pokemon

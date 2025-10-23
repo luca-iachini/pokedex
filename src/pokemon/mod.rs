@@ -43,16 +43,17 @@ impl std::fmt::Display for PokemonName {
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Pokemon {
-    name: String,
-    description: Option<String>,
-    habitat: Option<String>,
-    is_legendary: bool,
+    pub name: String,
+    pub description: Option<String>,
+    pub habitat: Option<String>,
+    pub is_legendary: bool,
 }
 
 #[derive(thiserror::Error, Debug)]
 #[error("Failed to get pokemon by name: {0:#}")]
 pub struct GetPokemonByNameError(#[from] anyhow::Error);
 
+#[mockall::automock]
 #[async_trait::async_trait]
 pub trait Pokemons {
     async fn by_name(&self, name: PokemonName) -> Result<Option<Pokemon>, GetPokemonByNameError>;

@@ -6,4 +6,6 @@ pub struct Config {
     pub server_port: u16,
     #[clap(long, default_value = "https://pokeapi.co/api/v2/")]
     pub pokemon_api_base_url: reqwest::Url,
+    #[clap(long, default_value = "https://api.funtranslations.com")]
+    pub funtranslation_api_base_url: reqwest::Url,
 }

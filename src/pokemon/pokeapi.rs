@@ -14,7 +14,7 @@ impl PokeApi {
             .timeout(std::time::Duration::from_secs(10))
             .build()
             .unwrap();
-        PokeApi { base_url, client }
+        Self { base_url, client }
     }
 }
 

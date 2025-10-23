@@ -1144,6 +1144,7 @@ dependencies = [
  "reqwest",
  "rstest",
  "serde",
+ "serde_json",
  "thiserror",
  "tokio",
  "tower-http",

@@ -38,8 +38,42 @@ impl std::fmt::Display for PokemonName {
 pub struct Pokemon {
     pub name: String,
     pub description: Option<String>,
-    pub habitat: Option<String>,
+    pub habitat: Option<Habitat>,
     pub is_legendary: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Habitat {
+    Cave,
+    Other(String),
+}
+
+impl Habitat {
+    pub fn other(value: impl Into<String>) -> Self {
+        Habitat::Other(value.into())
+    }
+}
+
+impl From<String> for Habitat {
+    fn from(s: String) -> Self {
+        if s.to_lowercase() == "cave" {
+            Habitat::Cave
+        } else {
+            Habitat::Other(s)
+        }
+    }
+}
+
+impl serde::Serialize for Habitat {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::ser::Serializer,
+    {
+        match self {
+            Habitat::Cave => serializer.serialize_str("cave"),
+            Habitat::Other(s) => serializer.serialize_str(s),
+        }
+    }
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -67,5 +101,12 @@ mod tests {
     fn parse_empty_name() {
         let result = "".parse::<PokemonName>();
         check!(result == Err(PokemonNameError::Empty));
+    }
+
+    #[rstest::rstest]
+    #[case::cave(Habitat::Cave, "cave")]
+    #[case::other(Habitat::other("forest"), "forest")]
+    fn serialize_habitat(#[case] habitat: Habitat, #[case] expected: &str) {
+        check!(serde_json::to_string(&habitat).unwrap() == format!("\"{expected}\""));
     }
 }

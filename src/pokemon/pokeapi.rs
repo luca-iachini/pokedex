@@ -1,5 +1,7 @@
 use anyhow::Context as _;
 
+use crate::pokemon;
+
 use super::PokemonName;
 use super::{GetPokemonByNameError, Pokemon, Pokemons};
 
@@ -52,7 +54,7 @@ impl Pokemons for PokeApi {
                 .into_iter()
                 .find(|d| d.language.name == "en")
                 .map(|d| d.flavor_text),
-            habitat: pokemon.habitat.map(|h| h.name),
+            habitat: pokemon.habitat.map(|h| pokemon::Habitat::from(h.name)),
             is_legendary: pokemon.is_legendary,
         }))
     }
@@ -137,7 +139,7 @@ mod tests {
             "When several of these POKéMON gather, their electricity could build and cause lightning storms."
                 .to_string()
             ),
-            habitat: Some("forest".to_string()),
+            habitat: Some(pokemon::Habitat::other("forest")),
             is_legendary: false,
         }));
     }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::{
-    pokemon::{Pokemon, PokemonName, Pokemons},
+    pokemon::{self, Pokemon, PokemonName, Pokemons},
     translation::{Translation, TranslationKind},
 };
 
@@ -42,8 +42,8 @@ impl App {
             return Ok(None);
         };
         if let Some(description) = pokemon.description {
-            let kind = match pokemon.habitat.as_deref() {
-                Some("cave") => TranslationKind::Yoda,
+            let kind = match pokemon.habitat {
+                Some(pokemon::Habitat::Cave) => TranslationKind::Yoda,
                 _ if pokemon.is_legendary => TranslationKind::Yoda,
                 _ => TranslationKind::Shakespeare,
             };
@@ -70,15 +70,18 @@ mod tests {
     use assert2::check;
 
     use super::*;
-    use crate::translation::{TranslationError, TranslationKind};
+    use crate::{
+        pokemon::Habitat,
+        translation::{TranslationError, TranslationKind},
+    };
     use anyhow::anyhow;
 
     #[tokio::test]
     #[rstest::rstest]
-    #[case::cave(pokemon("cave", true), TranslationKind::Yoda)]
-    #[case::legendary(pokemon("forest", true), TranslationKind::Yoda)]
-    #[case::legendary_and_cave(pokemon("cave", true), TranslationKind::Yoda)]
-    #[case::other(pokemon("forest", false), TranslationKind::Shakespeare)]
+    #[case(pokemon(Habitat::Cave), TranslationKind::Yoda)]
+    #[case(legendary_pokemon(Habitat::other("forest")), TranslationKind::Yoda)]
+    #[case(legendary_pokemon(Habitat::Cave), TranslationKind::Yoda)]
+    #[case(pokemon(Habitat::other("forest")), TranslationKind::Shakespeare)]
     async fn get_translated_pokemon(
         #[case] pokemon: Pokemon,
         #[case] translation_kind: TranslationKind,
@@ -123,11 +126,11 @@ mod tests {
             .expect_by_name()
             .withf(move |name| name == &pokemon_name_arg)
             .times(1)
-            .returning(|_| Ok(Some(pokemon("forest", true))));
+            .returning(|_| Ok(Some(pokemon(Habitat::other("forest")))));
         let mut translation = crate::translation::MockTranslation::new();
         translation
             .expect_translate()
-            .withf(|_, kind| kind == &TranslationKind::Yoda)
+            .withf(|_, kind| kind == &TranslationKind::Shakespeare)
             .times(1)
             .returning(|_, _| Err(TranslationError::new(anyhow!("error"))));
         let app_state = App::new(Arc::new(pokemons), Arc::new(translation));
@@ -137,15 +140,22 @@ mod tests {
             .await
             .unwrap();
 
-        check!(translated == Some(pokemon("forest", true)));
+        check!(translated == Some(pokemon(Habitat::other("forest"))));
     }
 
-    fn pokemon(habitat: &str, is_legendary: bool) -> Pokemon {
+    fn pokemon(habitat: Habitat) -> Pokemon {
         Pokemon {
             name: "test".to_string(),
             description: Some("A test pokemon.".to_string()),
-            habitat: Some(habitat.to_string()),
-            is_legendary,
+            habitat: Some(habitat),
+            is_legendary: false,
+        }
+    }
+
+    fn legendary_pokemon(habitat: Habitat) -> Pokemon {
+        Pokemon {
+            is_legendary: true,
+            ..pokemon(habitat)
         }
     }
 }

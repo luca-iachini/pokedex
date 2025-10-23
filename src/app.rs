@@ -74,23 +74,32 @@ mod tests {
     use anyhow::anyhow;
 
     #[tokio::test]
-    async fn pokemon_has_shakespeare_translation() {
-        let mut pokemons = crate::pokemon::MockPokemons::new();
-        let pokemon_name: PokemonName = "test".parse().unwrap();
+    #[rstest::rstest]
+    #[case::cave(pokemon("cave", true), TranslationKind::Yoda)]
+    #[case::legendary(pokemon("forest", true), TranslationKind::Yoda)]
+    #[case::legendary_and_cave(pokemon("cave", true), TranslationKind::Yoda)]
+    #[case::other(pokemon("forest", false), TranslationKind::Shakespeare)]
+    async fn get_translated_pokemon(
+        #[case] pokemon: Pokemon,
+        #[case] translation_kind: TranslationKind,
+    ) {
+        let pokemon_name: PokemonName = pokemon.name.parse().unwrap();
         let pokemon_name_arg = pokemon_name.clone();
+        let returning_pokemon = pokemon.clone();
+        let mut pokemons = crate::pokemon::MockPokemons::new();
         pokemons
             .expect_by_name()
             .withf(move |name| name == &pokemon_name_arg)
             .times(1)
-            .returning(|_| Ok(Some(pokemon("forest", false))));
+            .return_once(move |_| Ok(Some(returning_pokemon)));
         let mut translation = crate::translation::MockTranslation::new();
         translation
             .expect_translate()
-            .withf(|_, kind| kind == &TranslationKind::Shakespeare)
+            .withf(move |_, kind| kind == &translation_kind)
             .times(1)
             .returning(|_, _| Ok("translated".to_string()));
-        let app_state = App::new(Arc::new(pokemons), Arc::new(translation));
 
+        let app_state = App::new(Arc::new(pokemons), Arc::new(translation));
         let translated = app_state
             .get_translated_pokemon(pokemon_name)
             .await
@@ -100,77 +109,13 @@ mod tests {
             translated
                 == Some(Pokemon {
                     description: Some("translated".to_string()),
-                    ..pokemon("forest", false)
+                    ..pokemon
                 })
         );
     }
 
     #[tokio::test]
-    async fn cave_pokemon_has_yoda_translation() {
-        let mut pokemons = crate::pokemon::MockPokemons::new();
-        let pokemon_name: PokemonName = "test".parse().unwrap();
-        let pokemon_name_arg = pokemon_name.clone();
-        pokemons
-            .expect_by_name()
-            .withf(move |name| name == &pokemon_name_arg)
-            .times(1)
-            .returning(|_| Ok(Some(pokemon("cave", false))));
-        let mut translation = crate::translation::MockTranslation::new();
-        translation
-            .expect_translate()
-            .withf(|_, kind| kind == &TranslationKind::Yoda)
-            .times(1)
-            .returning(|_, _| Ok("translated".to_string()));
-        let app_state = App::new(Arc::new(pokemons), Arc::new(translation));
-
-        let translated = app_state
-            .get_translated_pokemon(pokemon_name)
-            .await
-            .unwrap();
-
-        check!(
-            translated
-                == Some(Pokemon {
-                    description: Some("translated".to_string()),
-                    ..pokemon("cave", false)
-                })
-        );
-    }
-
-    #[tokio::test]
-    async fn legendary_pokemon_has_yoda_translation() {
-        let mut pokemons = crate::pokemon::MockPokemons::new();
-        let pokemon_name: PokemonName = "test".parse().unwrap();
-        let pokemon_name_arg = pokemon_name.clone();
-        pokemons
-            .expect_by_name()
-            .withf(move |name| name == &pokemon_name_arg)
-            .times(1)
-            .returning(|_| Ok(Some(pokemon("forest", true))));
-        let mut translation = crate::translation::MockTranslation::new();
-        translation
-            .expect_translate()
-            .withf(|_, kind| kind == &TranslationKind::Yoda)
-            .times(1)
-            .returning(|_, _| Ok("translated".to_string()));
-        let app_state = App::new(Arc::new(pokemons), Arc::new(translation));
-
-        let translated = app_state
-            .get_translated_pokemon(pokemon_name)
-            .await
-            .unwrap();
-
-        check!(
-            translated
-                == Some(Pokemon {
-                    description: Some("translated".to_string()),
-                    ..pokemon("forest", true)
-                })
-        );
-    }
-
-    #[tokio::test]
-    async fn keep_description_on_translation_error() {
+    async fn get_translated_pokemon_keeps_description_on_translation_error() {
         let mut pokemons = crate::pokemon::MockPokemons::new();
         let pokemon_name: PokemonName = "test".parse().unwrap();
         let pokemon_name_arg = pokemon_name.clone();

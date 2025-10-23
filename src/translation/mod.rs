@@ -12,6 +12,12 @@ pub enum TranslationKind {
 #[error("Translation error: {0:#}")]
 pub struct TranslationError(#[from] anyhow::Error);
 
+impl TranslationError {
+    pub fn new(err: impl Into<anyhow::Error>) -> Self {
+        TranslationError(err.into())
+    }
+}
+
 #[mockall::automock]
 #[async_trait::async_trait]
 pub trait Translation {

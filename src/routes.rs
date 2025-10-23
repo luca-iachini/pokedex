@@ -6,8 +6,8 @@ use axum::{
 use reqwest::StatusCode;
 
 use crate::{
-    pokemon::{GetPokemonByNameError, Pokemon, PokemonNameError},
-    routes::AppState,
+    app::App,
+    pokemon::{Pokemon, PokemonNameError},
 };
 
 #[derive(thiserror::Error, Debug)]
@@ -17,7 +17,7 @@ pub enum GetPokemonError {
     #[error("Invalid Pokemon name: {0}")]
     PokemonName(#[from] PokemonNameError),
     #[error("Internal server error: {0}")]
-    Internal(#[from] GetPokemonByNameError),
+    Internal(#[from] crate::app::GetPokemonError),
 }
 
 impl IntoResponse for GetPokemonError {
@@ -36,14 +36,23 @@ impl IntoResponse for GetPokemonError {
     }
 }
 
-#[axum::debug_handler]
 #[tracing::instrument(skip(app))]
 pub async fn get_pokemon(
     Path(name): Path<String>,
-    State(app): State<AppState>,
+    State(app): State<App>,
 ) -> Result<Json<Pokemon>, GetPokemonError> {
-    app.pokemons
-        .by_name(name.parse()?)
+    app.get_pokemon(name.parse()?)
+        .await?
+        .map(Json)
+        .ok_or(GetPokemonError::NotFound)
+}
+
+#[tracing::instrument(skip(app))]
+pub async fn get_translated_pokemon(
+    Path(name): Path<String>,
+    State(app): State<App>,
+) -> Result<Json<Pokemon>, GetPokemonError> {
+    app.get_translated_pokemon(name.parse()?)
         .await?
         .map(Json)
         .ok_or(GetPokemonError::NotFound)

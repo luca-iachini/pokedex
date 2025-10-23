@@ -1,3 +1,4 @@
+pub mod app;
 pub mod configuration;
 pub mod pokemon;
 pub mod routes;

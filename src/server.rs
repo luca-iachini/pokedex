@@ -4,10 +4,7 @@ use axum::{Router, routing::get};
 use tower_http::trace::TraceLayer;
 
 use crate::{
-    configuration::Config,
-    pokemon::PokeApi,
-    routes::{self, AppState},
-    translation::FunTranslations,
+    app::App, configuration::Config, pokemon::PokeApi, routes, translation::FunTranslations,
 };
 
 pub struct Server {
@@ -17,23 +14,24 @@ pub struct Server {
 
 impl Server {
     pub async fn try_new(config: Config) -> anyhow::Result<Server> {
-        let state = AppState {
+        let app = App {
             pokemons: Arc::new(PokeApi::new(config.pokemon_api_base_url)),
             translation: Arc::new(FunTranslations::new(config.funtranslation_api_base_url)),
         };
-        let app = Router::new()
+        let router = Router::new()
             .route("/pokemon/{name}", get(routes::get_pokemon))
             .route(
                 "/pokemon/translated/{name}",
-                get(routes::get_pokemon_translated),
+                get(routes::get_translated_pokemon),
             )
             .layer(TraceLayer::new_for_http())
-            .with_state(state);
+            .with_state(app);
+
         let listener =
             tokio::net::TcpListener::bind(format!("{}:{}", config.server_host, config.server_port))
                 .await?;
         let port = listener.local_addr()?.port();
-        let server = async { axum::serve(listener, app).await };
+        let server = async { axum::serve(listener, router).await };
         Ok(Self {
             port,
             server: Box::pin(server),

@@ -1,1 +1,4 @@
-mod pokemon;
+pub mod configuration;
+pub mod pokemon;
+pub mod routes;
+pub mod server;

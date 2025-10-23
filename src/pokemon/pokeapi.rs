@@ -1,7 +1,7 @@
 use anyhow::Context as _;
 
-use super::Name;
-use super::{GetPokemonError, Pokemon, Pokemons};
+use super::PokemonName;
+use super::{GetPokemonByNameError, Pokemon, Pokemons};
 
 pub struct PokeApi {
     base_url: reqwest::Url,
@@ -9,7 +9,7 @@ pub struct PokeApi {
 }
 
 impl PokeApi {
-    fn new(base_url: reqwest::Url) -> Self {
+    pub fn new(base_url: reqwest::Url) -> Self {
         let client = reqwest::ClientBuilder::new()
             .timeout(std::time::Duration::from_secs(10))
             .build()
@@ -20,7 +20,7 @@ impl PokeApi {
 
 #[async_trait::async_trait]
 impl Pokemons for PokeApi {
-    async fn by_name(&self, name: Name) -> Result<Option<Pokemon>, GetPokemonError> {
+    async fn by_name(&self, name: PokemonName) -> Result<Option<Pokemon>, GetPokemonByNameError> {
         let res = self
             .client
             .get(
@@ -39,6 +39,8 @@ impl Pokemons for PokeApi {
         }
 
         let pokemon: PokemonSpecies = res
+            .error_for_status()
+            .context("PokeApi error")?
             .json()
             .await
             .context("failed to parse Pokemon Species json")?;
@@ -47,7 +49,7 @@ impl Pokemons for PokeApi {
             description: pokemon
                 .flavor_text_entries
                 .into_iter()
-                .find(|d| d.language.name == isolang::Language::from_name("English").unwrap())
+                .find(|d| d.language.name == "en")
                 .map(|d| d.flavor_text),
             habitat: pokemon.habitat.map(|h| h.name),
             is_legendary: pokemon.is_legendary,
@@ -55,7 +57,7 @@ impl Pokemons for PokeApi {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Debug)]
 struct PokemonSpecies {
     name: String,
     is_legendary: bool,
@@ -63,20 +65,20 @@ struct PokemonSpecies {
     flavor_text_entries: Vec<FlavorTextEntry>,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Debug)]
 struct FlavorTextEntry {
     flavor_text: String,
     language: Language,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Debug)]
 struct PokemonHabitat {
     name: String,
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Debug)]
 struct Language {
-    name: isolang::Language,
+    name: String,
 }
 
 #[cfg(test)]

@@ -1,16 +1,17 @@
 mod pokeapi;
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct Name(String);
+pub use pokeapi::PokeApi;
 
-impl Name {
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PokemonName(String);
+
+impl PokemonName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
     fn to_api_path(&self) -> String {
         self.0
-            .trim()
             .to_lowercase()
             .replace([' ', '.', ':', '\'', '’'], "-")
             .replace("--", "-")
@@ -23,7 +24,7 @@ pub enum InvalidPokemonNameError {
     Empty,
 }
 
-impl std::str::FromStr for Name {
+impl std::str::FromStr for PokemonName {
     type Err = InvalidPokemonNameError;
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         if value.trim().is_empty() {
@@ -34,13 +35,13 @@ impl std::str::FromStr for Name {
     }
 }
 
-impl std::fmt::Display for Name {
+impl std::fmt::Display for PokemonName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Pokemon {
     name: String,
     description: Option<String>,
@@ -49,12 +50,12 @@ pub struct Pokemon {
 }
 
 #[derive(thiserror::Error, Debug)]
-#[error("Failed to get pokemon data: {0}")]
-pub struct GetPokemonError(#[from] anyhow::Error);
+#[error("Failed to get pokemon by name: {0}")]
+pub struct GetPokemonByNameError(#[from] anyhow::Error);
 
 #[async_trait::async_trait]
 pub trait Pokemons {
-    async fn by_name(&self, name: Name) -> Result<Option<Pokemon>, GetPokemonError>;
+    async fn by_name(&self, name: PokemonName) -> Result<Option<Pokemon>, GetPokemonByNameError>;
 }
 
 #[cfg(test)]
@@ -64,7 +65,7 @@ mod tests {
 
     #[test]
     fn parse_empty_name() {
-        let result = "".parse::<Name>();
+        let result = "".parse::<PokemonName>();
         check!(result == Err(InvalidPokemonNameError::Empty));
     }
 
@@ -75,6 +76,6 @@ mod tests {
     #[case("Ho-Oh", "ho-oh")]
     #[case("Farfetch’d", "farfetch-d")]
     fn name_to_api_path(#[case] actual: &str, #[case] expected: &str) {
-        check!(actual.parse::<Name>().unwrap().to_api_path() == expected);
+        check!(actual.parse::<PokemonName>().unwrap().to_api_path() == expected);
     }
 }

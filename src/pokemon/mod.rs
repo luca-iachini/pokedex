@@ -9,13 +9,6 @@ impl PokemonName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
-
-    fn to_api_path(&self) -> String {
-        self.0
-            .to_lowercase()
-            .replace([' ', '.', ':', '\'', '’'], "-")
-            .replace("--", "-")
-    }
 }
 
 #[derive(thiserror::Error, Debug, PartialEq, Eq)]
@@ -65,18 +58,14 @@ mod tests {
     use assert2::check;
 
     #[test]
+    fn parse_name() {
+        let result = "pikachu".parse::<PokemonName>();
+        check!(result == Ok(PokemonName("pikachu".to_string())));
+    }
+
+    #[test]
     fn parse_empty_name() {
         let result = "".parse::<PokemonName>();
         check!(result == Err(PokemonNameError::Empty));
-    }
-
-    #[rstest::rstest]
-    #[case("Pikachu", "pikachu")]
-    #[case("Mr. Mime", "mr-mime")]
-    #[case("Tapu Koko", "tapu-koko")]
-    #[case("Ho-Oh", "ho-oh")]
-    #[case("Farfetch’d", "farfetch-d")]
-    fn name_to_api_path(#[case] actual: &str, #[case] expected: &str) {
-        check!(actual.parse::<PokemonName>().unwrap().to_api_path() == expected);
     }
 }

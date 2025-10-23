@@ -28,7 +28,7 @@ impl Pokemons for PokeApi {
                 self.base_url
                     .join("/api/v2/pokemon-species/")
                     .expect("a valid url")
-                    .join(&name.to_api_path())
+                    .join(&pokemon_name_path(name))
                     .context("failed to build PokeApi url")?,
             )
             .send()
@@ -80,6 +80,13 @@ struct PokemonHabitat {
 #[derive(serde::Deserialize, Debug)]
 struct Language {
     name: String,
+}
+
+fn pokemon_name_path(name: PokemonName) -> String {
+    name.to_string()
+        .to_lowercase()
+        .replace([' ', '.', ':', '\'', '’'], "-")
+        .replace("--", "-")
 }
 
 #[cfg(test)]
@@ -170,5 +177,15 @@ mod tests {
         let result = poke_api.by_name("Pikachu".parse().unwrap()).await;
 
         let_assert!(Err(_) = result);
+    }
+
+    #[rstest::rstest]
+    #[case("Pikachu", "pikachu")]
+    #[case("Mr. Mime", "mr-mime")]
+    #[case("Tapu Koko", "tapu-koko")]
+    #[case("Ho-Oh", "ho-oh")]
+    #[case("Farfetch’d", "farfetch-d")]
+    fn name_to_api_path(#[case] actual: PokemonName, #[case] expected: &str) {
+        check!(pokemon_name_path(actual) == expected);
     }
 }

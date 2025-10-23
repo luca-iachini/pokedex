@@ -41,18 +41,18 @@ impl App {
         let Some(pokemon) = self.pokemons.by_name(name).await? else {
             return Ok(None);
         };
-        if let Some(ref description) = pokemon.description {
+        if let Some(description) = pokemon.description {
             let kind = match pokemon.habitat.as_deref() {
                 Some("cave") => TranslationKind::Yoda,
                 _ if pokemon.is_legendary => TranslationKind::Yoda,
                 _ => TranslationKind::Shakespeare,
             };
             tracing::debug!(?kind, "Translating pokemon");
-            let description = match self.translation.translate(description, kind).await {
+            let description = match self.translation.translate(&description, kind).await {
                 Ok(translation) => translation,
                 Err(e) => {
                     tracing::warn!(%e, "Translation failed, using original description");
-                    description.clone()
+                    description
                 }
             };
             return Ok(Some(Pokemon {

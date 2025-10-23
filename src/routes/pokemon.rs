@@ -6,7 +6,7 @@ use axum::{
 use reqwest::StatusCode;
 
 use crate::{
-    pokemon::{GetPokemonByNameError, InvalidPokemonNameError, Pokemon},
+    pokemon::{GetPokemonByNameError, Pokemon, PokemonNameError},
     routes::AppState,
 };
 
@@ -15,7 +15,7 @@ pub enum GetPokemonError {
     #[error("Pokemon not found")]
     NotFound,
     #[error("Invalid Pokemon name: {0}")]
-    InvalidPokemonName(#[from] InvalidPokemonNameError),
+    PokemonName(#[from] PokemonNameError),
     #[error("Internal server error: {0}")]
     Internal(#[from] GetPokemonByNameError),
 }
@@ -29,7 +29,7 @@ impl IntoResponse for GetPokemonError {
             GetPokemonError::Internal(e) => {
                 (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response()
             }
-            GetPokemonError::InvalidPokemonName(e) => {
+            GetPokemonError::PokemonName(e) => {
                 (StatusCode::BAD_REQUEST, e.to_string()).into_response()
             }
         }

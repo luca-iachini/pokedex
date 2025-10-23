@@ -19,16 +19,16 @@ impl PokemonName {
 }
 
 #[derive(thiserror::Error, Debug, PartialEq, Eq)]
-pub enum InvalidPokemonNameError {
+pub enum PokemonNameError {
     #[error("Name cannot be empty")]
     Empty,
 }
 
 impl std::str::FromStr for PokemonName {
-    type Err = InvalidPokemonNameError;
+    type Err = PokemonNameError;
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         if value.trim().is_empty() {
-            return Err(InvalidPokemonNameError::Empty);
+            return Err(PokemonNameError::Empty);
         }
         // here we are storing the name as-is, so we can preserve the user input
         Ok(Self(value.trim().to_string()))
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn parse_empty_name() {
         let result = "".parse::<PokemonName>();
-        check!(result == Err(InvalidPokemonNameError::Empty));
+        check!(result == Err(PokemonNameError::Empty));
     }
 
     #[rstest::rstest]

@@ -28,7 +28,7 @@ impl Pokemons for PokeApi {
             .client
             .get(
                 self.base_url
-                    .join("/api/v2/pokemon-species/")
+                    .join("pokemon-species/")
                     .expect("a valid url")
                     .join(&pokemon_name_path(name))
                     .context("failed to build PokeApi url")?,
@@ -100,7 +100,7 @@ mod tests {
     async fn pokemon_by_name() {
         let mut poke_api_mock = mockito::Server::new_async().await;
         poke_api_mock
-            .mock("GET", "/api/v2/pokemon-species/pikachu")
+            .mock("GET", "/pokemon-species/pikachu")
             .with_status(200)
             .with_header("content-type", "application/json")
             .with_body(
@@ -148,7 +148,7 @@ mod tests {
     async fn pokemon_not_found() {
         let mut poke_api_mock = mockito::Server::new_async().await;
         poke_api_mock
-            .mock("GET", "/api/v2/pokemon-species/pikachu")
+            .mock("GET", "/pokemon-species/pikachu")
             .with_status(404)
             .create();
 
@@ -168,7 +168,7 @@ mod tests {
     async fn pokeapi_error() {
         let mut poke_api_mock = mockito::Server::new_async().await;
         poke_api_mock
-            .mock("GET", "/api/v2/pokemon-species/pikachu")
+            .mock("GET", "/pokemon-species/pikachu")
             .with_status(500)
             .create();
 

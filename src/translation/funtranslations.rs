@@ -33,7 +33,7 @@ impl Translation for FunTranslations {
             .client
             .post(
                 self.base_url
-                    .join("/translate/")
+                    .join("translate/")
                     .expect("valid url")
                     .join(endpoint)
                     .context("failed to build FunTranslations url")?,
